@@ -2,52 +2,67 @@ const express = require('express');
 const router = express.Router();
 const Order = require('../models/Order');
 
-// GET /api/orders - list recent orders (admin)
+// GET all orders
 router.get('/', async (req, res) => {
   try {
-    const orders = await Order.find().sort({ fecha: -1 }).limit(200).lean();
+    const orders = await Order.find().populate('userId').populate('products.productId');
     res.json(orders);
-  } catch (err) {
-    console.error('Error listing orders:', err);
-    res.status(500).json({ error: 'Server error' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// GET /api/orders/:id
+// GET orders by user
+router.get('/user/:userId', async (req, res) => {
+  try {
+    const orders = await Order.find({ userId: req.params.userId }).populate('products.productId');
+    res.json(orders);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET order by id
 router.get('/:id', async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id).lean();
+    const order = await Order.findById(req.params.id).populate('userId').populate('products.productId');
     if (!order) return res.status(404).json({ error: 'Order not found' });
     res.json(order);
-  } catch (err) {
-    console.error('Error fetching order:', err);
-    res.status(500).json({ error: 'Server error' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// PUT /api/orders/:id - update order (e.g., change status)
+// POST create order
+router.post('/', async (req, res) => {
+  try {
+    const order = new Order(req.body);
+    await order.save();
+    res.status(201).json(order);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// PUT update order
 router.put('/:id', async (req, res) => {
   try {
-    const update = req.body || {};
-    update.fechaModificacion = new Date();
-    const updated = await Order.findByIdAndUpdate(req.params.id, update, { new: true });
-    if (!updated) return res.status(404).json({ error: 'Order not found' });
-    res.json(updated);
-  } catch (err) {
-    console.error('Error updating order:', err);
-    res.status(400).json({ error: 'Invalid update' });
+    const order = await Order.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    res.json(order);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
   }
 });
 
-// DELETE /api/orders/:id
+// DELETE order
 router.delete('/:id', async (req, res) => {
   try {
-    const deleted = await Order.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ error: 'Order not found' });
-    res.json({ success: true });
-  } catch (err) {
-    console.error('Error deleting order:', err);
-    res.status(500).json({ error: 'Server error' });
+    const order = await Order.findByIdAndDelete(req.params.id);
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    res.json({ message: 'Order deleted' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 

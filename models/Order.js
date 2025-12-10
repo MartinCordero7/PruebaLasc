@@ -1,41 +1,82 @@
 const mongoose = require('mongoose');
-const Sequence = require('./Sequence');
 
 const orderSchema = new mongoose.Schema({
-  id: { type: String, trim: true, unique: true, sparse: true },
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  items: { type: Array, default: [] },
-  resumen: { type: Object, default: {} },
-  estado: { type: String, default: 'pendiente' },
-  fecha: { type: Date, default: Date.now }
+  id: { 
+    type: String, 
+    trim: true, 
+    unique: true, 
+    sparse: true 
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  items: [{
+    id: String,
+    nombre: String,
+    cantidad: Number,
+    precio: Number,
+    descripcion: String,
+    imagen: String,
+    subtotal: Number
+  }],
+  resumen: {
+    cliente: {
+      id: String,
+      nombre: String,
+      apellido: String,
+      email: String,
+      telefono: String,
+      cedula: String
+    },
+    productos: [{
+      id: String,
+      nombre: String,
+      cantidad: Number,
+      precio: Number,
+      subtotal: Number
+    }],
+    totales: {
+      subtotal: Number,
+      iva: Number,
+      envio: Number,
+      discount: Number,
+      total: Number
+    },
+    entrega: {
+      direccion: String,
+      referencias: String,
+      contacto: String,
+      instrucciones: String,
+      fechaEstimada: Date,
+      location: mongoose.Schema.Types.Mixed,
+      costo: Number
+    },
+    pago: {
+      metodo: String,
+      metodoPagoNombre: String,
+      referencia: String,
+      estado: String
+    },
+    invoiceNumber: String
+  },
+  estado: {
+    type: String,
+    enum: ['confirmado', 'pendiente', 'procesando', 'enviado', 'entregado', 'cancelado'],
+    default: 'confirmado'
+  },
+  fecha: {
+    type: Date,
+    default: Date.now
+  }
 });
 
-async function getNextOrderId() {
-  const updated = await Sequence.findOneAndUpdate(
-    { name: 'order-id' },
-    { $inc: { value: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
-  );
-  if (updated.value < 30) {
-    const corrected = await Sequence.findOneAndUpdate(
-      { name: 'order-id' },
-      { $set: { value: 30 } },
-      { new: true }
-    );
-    return corrected.value;
-  }
-  return updated.value;
-}
+orderSchema.set('toJSON', {
+  versionKey: false
+});
 
-orderSchema.pre('save', async function(next) {
-  if (!this.isNew || this.id) return next();
-  try {
-    const nextId = await getNextOrderId();
-    this.id = String(nextId);
-    next();
-  } catch (err) {
-    next(err);
-  }
+orderSchema.set('toObject', {
+  versionKey: false
 });
 
 module.exports = mongoose.model('Order', orderSchema);

@@ -314,19 +314,50 @@ router.get('/products/:identifier', async (req, res) => {
 // POST /products - create a new product
 router.post('/products', async (req, res) => {
   try {
-    const nombre = String(req.body.nombre || '').trim();
+    const nombre = (req.body.nombre || '').trim();
     const precio = Number(req.body.precio);
-    if (!nombre) return res.status(400).json({ error: 'nombre is required' });
-    if (!Number.isFinite(precio) || precio < 0) return res.status(400).json({ error: 'precio must be a non-negative number' });
+    
+    // Validate required fields
+    if (!nombre) {
+      return res.status(400).json({ error: 'nombre is required' });
+    }
+    
+    if (!Number.isFinite(precio) || precio < 0) {
+      return res.status(400).json({ error: 'precio must be a non-negative number' });
+    }
 
+    // Validate optional numeric fields
+    let stock = 0;
+    if (req.body.hasOwnProperty('stock')) {
+      stock = Number(req.body.stock);
+      if (!Number.isInteger(stock) || stock < 0) {
+        return res.status(400).json({ error: 'stock must be a non-negative integer' });
+      }
+    }
+
+    let descuento = 0;
+    if (req.body.hasOwnProperty('descuento')) {
+      descuento = Number(req.body.descuento);
+      if (!Number.isFinite(descuento) || descuento < 0 || descuento > 100) {
+        return res.status(400).json({ error: 'descuento must be between 0 and 100' });
+      }
+    }
+
+    const categoria = (req.body.categoria || '').trim();
+    const imagen = (req.body.imagen || '').trim();
+    const descripcion = (req.body.descripcion || '').trim();
+
+    // Create new product
     const product = new Product({
       nombre,
       precio,
-      categoria: req.body.categoria,
-      stock: Number.isFinite(Number(req.body.stock)) ? Number(req.body.stock) : undefined,
-      descuento: Number.isFinite(Number(req.body.descuento)) ? Number(req.body.descuento) : undefined,
-      imagen: req.body.imagen,
-      descripcion: req.body.descripcion
+      stock,
+      descuento,
+      categoria,
+      imagen,
+      descripcion,
+      fechaCreacion: new Date(),
+      fechaModificacion: new Date()
     });
 
     const saved = await product.save();

@@ -25,15 +25,54 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /api/products - create (basic, no auth for scaffold)
+// POST /api/products - create new product
 router.post('/', async (req, res) => {
   try {
-    const p = new Product(req.body);
-    const saved = await p.save();
+    const nombre = (req.body.nombre || '').trim();
+    const precio = Number(req.body.precio);
+    
+    // Validate required fields
+    if (!nombre) {
+      return res.status(400).json({ error: 'nombre is required' });
+    }
+    
+    if (!Number.isFinite(precio) || precio < 0) {
+      return res.status(400).json({ error: 'precio must be a non-negative number' });
+    }
+
+    // Validate optional fields
+    const stock = Number.isFinite(Number(req.body.stock)) ? Number(req.body.stock) : 0;
+    if (stock < 0) {
+      return res.status(400).json({ error: 'stock must be non-negative' });
+    }
+
+    const descuento = Number.isFinite(Number(req.body.descuento)) ? Number(req.body.descuento) : 0;
+    if (descuento < 0 || descuento > 100) {
+      return res.status(400).json({ error: 'descuento must be between 0 and 100' });
+    }
+
+    const categoria = (req.body.categoria || '').trim();
+    const imagen = (req.body.imagen || '').trim();
+    const descripcion = (req.body.descripcion || '').trim();
+
+    // Create new product
+    const product = new Product({
+      nombre,
+      precio,
+      stock,
+      descuento,
+      categoria,
+      imagen,
+      descripcion,
+      fechaCreacion: new Date(),
+      fechaModificacion: new Date()
+    });
+
+    const saved = await product.save();
     res.status(201).json(saved);
   } catch (err) {
-    console.error(err);
-    res.status(400).json({ error: 'Invalid data' });
+    console.error('Error creating product:', err);
+    res.status(400).json({ error: 'Invalid product data' });
   }
 });
 
